@@ -1,0 +1,71 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{39eae4 u0 com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0}
+    intent={cmp=com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0}
+    packageName=com.alexmoorephysics.stride
+    processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+    baseDir=/data/app/~~FF4u8lPgVqF9T2-erPoASw==/com.google.android.webview-F1z-xKvr4fDCVdS6YxpRgQ==/WebViewGoogle.apk
+    dataDir=/data/user/0/com.google.android.webview
+    app=ProcessRecord{be241b 3678:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    isolationHostProc=ProcessRecord{be241b 3678:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=false
+    recentCallingPackage=com.alexmoorephysics.stride
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.alexmoorephysics.stride; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0 (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-51s451ms startingBgTimeout=--
+    lastActivity=-49s970ms restartTime=-51s37ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{7d4b512 CREATE}:
+      intent={cmp=com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0}
+      binder=android.os.BinderProxy@2a8c4e3
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{86b2ee0 ProcessRecord{3fe7ed 3600:com.alexmoorephysics.stride/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{12682f6 u0 CR WPRI com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@2a72391 flags=0x80000021}
+          ConnectionRecord{ddc05e0 u0 CR IMP com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@c8a97e3 flags=0x80000041}
+    All Connections:
+      ConnectionRecord{12682f6 u0 CR WPRI com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@2a72391 flags=0x80000021}
+      ConnectionRecord{ddc05e0 u0 CR IMP com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@c8a97e3 flags=0x80000041}
+
+  * ServiceRecord{a37c74c u0 com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+    intent={cmp=com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+    packageName=com.alexmoorephysics.stride
+    processName=com.alexmoorephysics.stride
+    baseDir=/data/app/~~PjR9e4ObTA0qW5d-Bdk8OA==/com.alexmoorephysics.stride-96IbDfgu7H0lQwuV-9RpPA==/base.apk
+    dataDir=/data/user/0/com.alexmoorephysics.stride
+    app=ProcessRecord{3fe7ed 3600:com.alexmoorephysics.stride/u0a192}
+    mAllowWhileInUsePermissionInFgsReason=PROC_STATE_TOP
+    allowUiJobScheduling=false
+    recentCallingPackage=com.alexmoorephysics.stride
+    recentCallingUid=10192
+    allowStartForeground=PROC_STATE_TOP
+    startForegroundCount=1
+    infoAllowStartForeground=[callingPackage: com.alexmoorephysics.stride; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]; startForegroundDelayMs:44276
+    isForeground=true foregroundId=28351 types=00000008 foregroundNoti=Notification(channel=com.equimaps.capacitor_background_geolocation shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x42 color=0xffe8487f vis=PRIVATE)
+    createTime=-50s146ms startingBgTimeout=--
+    lastActivity=-50s145ms restartTime=-50s145ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{f2b6599 CREATE}:
+      intent={cmp=com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService}
+      binder=android.os.BinderProxy@bc5105e
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{498cc3f ProcessRecord{3fe7ed 3600:com.alexmoorephysics.stride/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{6580b7f u0 CR com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@88c49e flags=0x1}
+    All Connections:
+      ConnectionRecord{6580b7f u0 CR com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@88c49e flags=0x1}
+
+  Connection bindings to services:
+  * ConnectionRecord{6580b7f u0 CR com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:@88c49e flags=0x1}
+    binding=AppBindRecord{498cc3f com.alexmoorephysics.stride/com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService:com.alexmoorephysics.stride}
+    activity=ActivityRecord{6cf2798 u0 com.alexmoorephysics.stride/.MainActivity t8}
+    conn=android.os.BinderProxy@88c49e flags=0x1
+  * ConnectionRecord{12682f6 u0 CR WPRI com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@2a72391 flags=0x80000021}
+    binding=AppBindRecord{86b2ee0 com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:com.alexmoorephysics.stride}
+    conn=android.os.BinderProxy@2a72391 flags=0x80000021
+  * ConnectionRecord{ddc05e0 u0 CR IMP com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:@c8a97e3 flags=0x80000041}
+    binding=AppBindRecord{86b2ee0 com.alexmoorephysics.stride/org.chromium.content.app.SandboxedProcessService0:0:com.alexmoorephysics.stride}
+    conn=android.os.BinderProxy@c8a97e3 flags=0x80000041
