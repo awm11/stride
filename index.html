@@ -166,6 +166,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chart .grid line{stroke:var(--line);stroke-width:1}
 .chart text{fill:var(--muted);font-size:12px;font-family:var(--body)}
 .chart .xh{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3}
+.tip.multi{white-space:normal;line-height:1.35;z-index:2;width:max-content;max-width:calc(100% - 8px)}
+.tip.multi i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.tip.multi span{display:block;font-weight:500}
+.tip.multi b{display:block}
 .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:5px 9px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .chead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .chead h3{margin:0}
@@ -1581,7 +1585,8 @@ function renderStats(){
   const labels = weeks.map(w => { const d = new Date(w); return d.getDate() + ' ' + d.toLocaleString('en-GB', { month:'short' }); });
   if (f === 'all'){
     const order = ['swim', 'ride', 'run', 'walk'].filter(t => liveActs().some(a => a.type === t));
-    const series = (order.length ? order : ['swim', 'ride', 'run']).map(t => ({ label:TYPES[t].name, color:cssVar('--' + t), vals:weeks.map((w, i) => inWeek(i, acts.filter(a => a.type === t)).reduce((s, a) => s + (a.stats?.time || 0), 0) / 3600) }));
+    const series = (order.length ? order : ['swim', 'ride', 'run']).map(t => { const of = acts.filter(a => a.type === t);
+      return { label:TYPES[t].name, color:cssVar('--' + t), vals:weeks.map((w, i) => inWeek(i, of).reduce((s, a) => s + (a.stats?.time || 0), 0) / 3600), counts:weeks.map((w, i) => inWeek(i, of).length) }; });
     stackChart($('#wk-chart'), series, labels, x => { const m = Math.round(x * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; });
   } else barChart($('#wk-chart'), wk, labels, cssVar('--' + f), x => f === 'swim' ? Math.round(x).toLocaleString('en-GB') + ' m' : x.toFixed(1) + ' ' + u.dl);
 }
@@ -2557,25 +2562,29 @@ function stackChart(el, series, labels, fmt){
   const top = ticks[ticks.length - 1], bw = (W - L0 - R0) / n, Y = v => T0 + (1 - v / top) * (H - T0 - B0);
   let bars = '';
   for (let i = 0; i < n; i++){
-    let acc = 0; const x = L0 + i * bw + 1, w = bw - 2, live = series.filter(s => s.vals[i] > 0);
+    const x = L0 + i * bw + 1, w = bw - 2, live = series.filter(s => s.vals[i] > 0);
+    // stack in pixels so even a short session gets a visible sliver (at least 3px) instead of vanishing
+    let y0 = Y(0);
     live.forEach((s, j) => {
-      const y0 = Y(acc), y1 = Y(acc + s.vals[i]); acc += s.vals[i];
-      const h = y0 - y1, gap = j < live.length - 1 ? 2 : 0;          // 2px surface gap between segments
-      if (h - gap <= 0.5) return;
+      const gap = j < live.length - 1 ? 2 : 0;          // 2px surface gap between segments
+      const h = Math.max(Y(0) - Y(s.vals[i]), gap + 3), y1 = y0 - h;
       const r = j === live.length - 1 ? Math.min(4, w / 2, h) : 0;
-      bars += `<path d="M${x} ${y0 - (j ? 0 : 0)}V${y1 + r + gap}${r ? `Q${x} ${y1 + gap} ${x + r} ${y1 + gap}H${x + w - r}Q${x + w} ${y1 + gap} ${x + w} ${y1 + r + gap}` : `H${x + w}`}V${y0}Z" fill="${s.color}"/>`;
+      bars += `<path d="M${x} ${y0}V${y1 + r + gap}${r ? `Q${x} ${y1 + gap} ${x + r} ${y1 + gap}H${x + w - r}Q${x + w} ${y1 + gap} ${x + w} ${y1 + r + gap}` : `H${x + w}`}V${y0}Z" fill="${s.color}"/>`;
+      y0 = y1;
     });
   }
   el.innerHTML = `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>
     <svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Training time per week by sport for the last 12 weeks">
     <g class="grid">${ticks.map(t => `<line x1="${L0}" x2="${W - R0}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L0 - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`).join('')}</g>
     ${bars}${labels.map((l, i) => (i % 3 === 2 || i === n - 1) && i !== n - 2 ? `<text x="${L0 + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${i === n - 1 ? 'This wk' : esc(l)}</text>` : '').join('')}
-    <rect class="hl" x="-100" y="${T0}" width="${bw}" height="${H - T0 - B0}" fill="var(--ink)" fill-opacity=".06"/></svg><div class="tip" hidden></div>`;
+    <rect class="hl" x="-100" y="${T0}" width="${bw}" height="${H - T0 - B0}" fill="var(--ink)" fill-opacity=".06"/></svg><div class="tip multi" hidden></div>`;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hl = svg.querySelector('.hl');
   const show = ev => { const r = svg.getBoundingClientRect(); const i = clamp(Math.floor(((ev.clientX - r.left) / r.width * W - L0) / bw), 0, n - 1);
     hl.setAttribute('x', L0 + i * bw); tip.hidden = false;
-    tip.textContent = `Week of ${labels[i]}: ${fmt(totals[i])}` + (totals[i] > 0 ? ' (' + series.filter(s => s.vals[i] > 0).map(s => `${s.label} ${fmt(s.vals[i])}`).join(', ') + ')' : '');
-    tip.style.left = clamp((L0 + i * bw + bw / 2) / W * el.clientWidth, 120, el.clientWidth - 120) + 'px'; };
+    // one line per sport, so nothing gets cut off at the edge of a phone screen
+    tip.innerHTML = `<b>Week of ${esc(labels[i])}: ${fmt(totals[i])}</b>` + series.filter(s => s.vals[i] > 0).map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)} ${fmt(s.vals[i])}${s.counts ? `, ${s.counts[i]} ${s.counts[i] === 1 ? 'session' : 'sessions'}` : ''}</span>`).join('');
+    const half = tip.offsetWidth / 2 + 4;
+    tip.style.left = clamp((L0 + i * bw + bw / 2) / W * el.clientWidth, half, Math.max(half, el.clientWidth - half)) + 'px'; };
   svg.addEventListener('pointerdown', show); svg.addEventListener('pointermove', show);
   svg.addEventListener('pointerleave', () => { tip.hidden = true; hl.setAttribute('x', -100); });
 }
