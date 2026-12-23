@@ -883,7 +883,7 @@ function mergeFirst(cloudActs, cloudSettings){
   } else if (!cloudSettings && !store.dirty.has('settings')){ store.dirty.add('settings'); store.ver.settings = 1; }
   saveDirty();
   store.ready = true;
-  saveLocal(); applyTheme(); render();
+  saveLocal(); applyTheme(); render(); backfillPlanActs();
   if (store.dirty.size) schedulePump(50); else setSync('synced');
   prefetchTracks();
 }
@@ -909,7 +909,7 @@ function onSettingsSnap(snap){
   if (!data || store.dirty.has('settings') || (snap.metadata && snap.metadata.hasPendingWrites)) return;
   const { updatedAt, ...rest } = stripK(data);
   if (JSON.stringify({ ...DEFAULT_SETTINGS, ...rest }) === JSON.stringify(S.settings)) return;
-  S.settings = { ...DEFAULT_SETTINGS, ...rest }; S.settingsAt = updatedAt; saveLocal(); applyTheme(); render(true);
+  S.settings = { ...DEFAULT_SETTINGS, ...rest }; S.settingsAt = updatedAt; saveLocal(); applyTheme(); render(true); backfillPlanActs();
 }
 function maybeFirstMerge(){ if (store.first.acts && store.first.gotSettings && !store.ready) mergeFirst(store.first.acts, store.first.settings); }
 async function fetchTrack(id){
@@ -2351,7 +2351,7 @@ function openSession(id){
       ${x.status !== 'done' && x.status !== 'skipped' ? `<button class="btn ${canRecord && s.type !== 'swim' ? '' : 'primary '}block" data-act="sess-log" data-id="${s.id}">${I.edit}Log it</button>
         <div class="btnrow" style="margin:0"><button class="btn" data-act="sess-done" data-id="${s.id}">Mark as done</button><button class="btn" data-act="sess-skip" data-id="${s.id}">Skip</button></div>` : ''}
       ${x.act ? `<button class="btn block" data-act="sess-open" data-id="${x.act.id}">Open the activity</button>` : ''}
-      ${mark === 'done' || mark === 'skip' ? `<button class="btn block" data-act="sess-undo" data-id="${s.id}">Undo</button>` : ''}
+      ${mark === 'done' || mark === 'skip' || x.act?.fromPlan === s.id ? `<button class="btn block" data-act="sess-undo" data-id="${s.id}">${x.act?.fromPlan === s.id ? 'Not done after all' : 'Undo'}</button>` : ''}
     </div>
     ${isRace ? '' : `<h3 class="sheet-sub">Change it</h3>
     <label class="f">Move to a day this week</label><div class="moves" data-id="${s.id}">${chips}</div>
@@ -2436,6 +2436,29 @@ function moveSession(M, s, date){
     if (cand){ p.pend ||= {}; p.pend[s.id] = cand.id; }
   });
   return cand;
+}
+// Ticking a session off logs it as an activity (with the planned time, and distance for swims), so it
+// shows in Activities and counts in Stats. The id comes from the session, so two devices never make two copies.
+function logFromPlan(M, s){
+  const date = dkey(sessDate(M, s)), secs = Math.max(60, Math.round((s.mins || 30) * 60));
+  let start = fromDkey(date); start.setHours(12, 0, 0, 0);
+  if (date === dkey(now())) start = new Date(Math.max(fromDkey(date).getTime(), now() - secs * 1000));
+  const dist = s.type === 'swim' ? (s.metres || 0) : s.km ? s.km * 1000 : 0;
+  const a = { id:'plan-' + s.id, created:now(), manual:true, trackRev:1, fromPlan:s.id, type:s.type, start:start.getTime(),
+    name:s.title, notes:'Ticked off from your plan.', pv:'',
+    stats:{ dist:Math.round(dist), time:secs, moving:secs, gain:0, loss:0, eleMin:null, eleMax:null, maxSpeed:0, best:{}, eleSrc:null } };
+  saveAct(a, false);
+  setPlan(p => { p.links ||= {}; p.links[s.id] = a.id; if (p.marks) delete p.marks[s.id]; if (p.pend) delete p.pend[s.id]; });
+  return a;
+}
+// Sessions ticked off before that worked this way only had a mark in the plan: give each one its activity.
+function backfillPlanActs(){
+  const M = planModel(); if (!M) return;
+  const marks = M.p.marks || {}, st = planStatus(M);
+  const todo = M.sessions.filter(s => marks[s.id] === 'done' && !st.get(s.id)?.act);
+  if (!todo.length) return;
+  todo.forEach(s => logFromPlan(M, s));
+  render();
 }
 function movePlanned(id, date){
   const M = planModel(), s = M?.byId.get(id); if (!s) return;
@@ -3104,9 +3127,14 @@ document.addEventListener('click', e => {
       if (b.dataset.armed){ setSetting('plan', null); closeLayer(); toast('Plan stopped.'); }
       else { b.dataset.armed = '1'; b.textContent = 'Tap again to stop the plan'; b.classList.add('solid'); }
       break;
-    case 'sess-done': case 'sess-skip': case 'sess-undo': {
-      const id = d.id; setPlan(p => { p.marks ||= {}; if (d.act === 'sess-undo') delete p.marks[id]; else p.marks[id] = d.act === 'sess-done' ? 'done' : 'skip'; });
-      closeLayer(); toast(d.act === 'sess-done' ? 'Marked as done.' : d.act === 'sess-skip' ? 'Skipped.' : 'Undone.'); break;
+    case 'sess-done': { const M = planModel(), s = M?.byId.get(d.id); if (!s) break;
+      const a = logFromPlan(M, s); closeLayer();
+      setTimeout(() => { render(); toast(`Logged “${a.name}” in Activities with the planned ${s.type === 'swim' && s.metres ? 'distance and time' : 'time'}. Open it there to change anything.`, 5000); }, 50); break; }
+    case 'sess-skip': case 'sess-undo': {
+      const id = d.id, M = planModel(), x = M && planStatus(M).get(id);
+      if (d.act === 'sess-undo' && x?.act?.fromPlan === id) deleteAct(x.act.id);
+      setPlan(p => { p.marks ||= {}; if (d.act === 'sess-undo'){ delete p.marks[id]; if (p.links) delete p.links[id]; } else p.marks[id] = 'skip'; });
+      closeLayer(); setTimeout(render, 50); toast(d.act === 'sess-skip' ? 'Skipped.' : 'Undone.'); break;
     }
     case 'sess-record': { const s = planModel()?.byId.get(d.id); closeLayer(); if (s){ S.recType = s.type; S.settings.defType = s.type; saveLocal(); } setTimeout(() => showTab('record'), 60); break; }
     case 'sess-log': { const M = planModel(), s = M?.byId.get(d.id); if (!s) break; closeLayer();
@@ -3138,6 +3166,7 @@ showTab('record');
 if (rec){ startWatch(); wakeOn(); startTick(); }
 initCloud();
 renderAppSign();
+backfillPlanActs();
 loadPool();
 window.addEventListener('online', () => loadPool());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPool(); });
